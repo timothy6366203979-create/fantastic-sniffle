@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BDS Revision Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f4ff;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1F3864, #2d5fc4);
+    color: white;
+    padding: 20px 16px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
+  header p { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+
+  .tabs {
+    display: flex;
+    background: #1a3160;
+    padding: 0 16px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 4px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.55);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  .tab.active {
+    color: #fff;
+    border-bottom-color: #60a5fa;
+  }
+
+  .progress-bar-wrap {
+    background: #dde8ff;
+    height: 4px;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: linear-gradient(90deg, #3b82f6, #6366f1);
+    transition: width 0.4s ease;
+  }
+
+  .progress-text {
+    text-align: center;
+    font-size: 11px;
+    color: #6b7280;
+    padding: 6px;
+    background: #e8efff;
+  }
+
+  .section-panel { display: none; padding: 12px 12px 0; }
+  .section-panel.active { display: block; }
+
+  .section-heading {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #1F3864;
+    padding: 14px 0 6px;
+    border-bottom: 2px solid #c7d8f8;
+    margin-bottom: 8px;
+  }
+
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: white;
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 7px;
+    border: 1.5px solid #e5ebf8;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+  }
+
+  .item:active { transform: scale(0.985); }
+
+  .item.done {
+    background: #f0fdf4;
+    border-color: #86efac;
+  }
+
+  .item.done .item-text { color: #15803d; }
+
+  .checkbox {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border-radius: 6px;
+    border: 2px solid #c4d0ed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    margin-top: 1px;
+    font-size: 13px;
+  }
+
+  .item.done .checkbox {
+    background: #22c55e;
+    border-color: #22c55e;
+    color: white;
+  }
+
+  .item-content { flex: 1; }
+
+  .item-text {
+    font-size: 13.5px;
+    color: #1e293b;
+    line-height: 1.4;
+    font-weight: 500;
+  }
+
+  .item-years {
+    font-size: 10.5px;
+    color: #2d5fc4;
+    margin-top: 3px;
+    font-weight: 500;
+  }
+
+  .item.done .item-years { color: #16a34a; }
+
+  .rev-count {
+    display: flex;
+    gap: 3px;
+    margin-top: 5px;
+    flex-wrap: wrap;
+  }
+
+  .rev-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #d1d5db;
+    transition: background 0.2s;
+  }
+
+  .rev-dot.filled { background: #22c55e; }
+  .rev-dot.filled:nth-child(2) { background: #f59e0b; }
+  .rev-dot.filled:nth-child(3) { background: #ef4444; }
+
+  .reset-btn {
+    background: #fee2e2;
+    color: #dc2626;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 16px auto 0;
+    display: block;
+  }
+
+  .top-stats {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px 4px;
+  }
+
+  .stat-card {
+    flex: 1;
+    background: white;
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    border: 1.5px solid #e5ebf8;
+  }
+
+  .stat-num { font-size: 22px; font-weight: 800; color: #1F3864; }
+  .stat-label { font-size: 10px; color: #6b7280; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 BDS Revision Tracker</h1>
+  <p>Tap a question to mark it revised • 3 revisions per topic</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab(0)">Oral Path</div>
+  <div class="tab" onclick="switchTab(1)">Surgery</div>
+  <div class="tab" onclick="switchTab(2)">Medicine</div>
+</div>
+
+<div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+<div class="progress-text" id="progressText">0 / 0 topics revised</div>
+
+<div class="top-stats">
+  <div class="stat-card"><div class="stat-num" id="stat1">0</div><div class="stat-label">1× Revised</div></div>
+  <div class="stat-card"><div class="stat-num" id="stat2">0</div><div class="stat-label">2× Revised</div></div>
+  <div class="stat-card"><div class="stat-num" id="stat3">0</div><div class="stat-label">3× Revised</div></div>
+</div>
+
+<div id="panel-0" class="section-panel active"></div>
+<div id="panel-1" class="section-panel"></div>
+<div id="panel-2" class="section-panel"></div>
+
+<button class="reset-btn" onclick="resetAll()">Reset All Progress</button>
+
+<script>
+const DATA = {
+  0: {
+    name: "Oral Pathology & Microbiology",
+    sections: [
+      { heading: "Essay Questions", items: [
+        { text: "Salivary gland tumors / Pleomorphic adenoma", years: "Aug 2024, Jul 2023, Mar 2021, Aug 2016, Aug 2010, Aug 2009, Aug 2008, Feb 2019" },
+        { text: "Salivary gland tumors / Sjogren's syndrome", years: "Aug 2009" },
+        { text: "Salivary gland tumors / Mucoepidermoid carcinoma", years: "Aug 2019" },
+        { text: "Vesiculobullous lesions / Pemphigus vulgaris", years: "Feb 2023, Aug 2024, Feb 2022, Feb 2015, Aug 2019, Feb 2014, Feb 2011" },
+        { text: "Vesiculobullous lesions / Lichen planus", years: "Feb 2013" },
+        { text: "Developmental disturbances — shape of teeth", years: "Feb 2025" },
+        { text: "Developmental disturbances — structure / Amelogenesis imperfecta", years: "Jul 2022, Feb 2022, Aug 2008" },
+        { text: "Odontogenic cysts / Odontogenic keratocyst", years: "Feb 2016, Feb 2012, Feb 2008" },
+        { text: "Odontogenic cysts / Dentigerous cyst", years: "Sep 2021" },
+        { text: "Odontogenic cysts / Radicular cyst", years: "Feb 2020, Aug 2015, Aug 2007" },
+        { text: "Dental caries — theories + histopathology", years: "Feb 2019, Feb 2011, Aug 2010" },
+        { text: "Dental caries — acidogenic theory", years: "Feb 2023, Feb 2020" },
+        { text: "Dental caries — enamel/dentinal microscopy", years: "Feb 2024, Aug 2012, Feb 2016" },
+        { text: "Fibro-osseous lesions / Fibrous dysplasia", years: "Aug 2018, Aug 2014, Jul 2022, Nov 2020, Feb 2015, Aug 2017" },
+        { text: "Odontogenic tumors / Ameloblastoma", years: "Aug 2016, Feb 2014, Aug 2013, Jul 2023, Aug 2012, Aug 2013" },
+        { text: "Precancerous lesions / Leukoplakia", years: "Feb 2017, Aug 2010, Aug 2007, Aug 2018" },
+        { text: "Potentially malignant / Oral submucous fibrosis (OSMF)", years: "Mar 2021, Nov 2020, Sep 2021, Aug 2015" },
+        { text: "Fungal infections / Oral candidiasis", years: "Feb 2013, Feb 2025, Aug 2013, Feb 2017" },
+        { text: "Bacterial/viral/fungal infections overview", years: "Feb 2025" },
+        { text: "Herpes simplex infection", years: "Aug 2008" },
+        { text: "Malignant melanoma", years: "Feb 2024" },
+        { text: "Iron deficiency anemia", years: "Aug 2017" },
+        { text: "Pulpitis — classification and comparison", years: "Feb 2012" },
+        { text: "Types of tooth resorption", years: "Aug 2009" },
+      ]},
+      { heading: "Short Notes — High Yield", items: [
+        { text: "TNM staging / TNM staging of OSCC", years: "Feb 2025, Jul 2023, Feb 2023" },
+        { text: "Pindborg tumor", years: "Aug 2024, Feb 2023, Aug 2015, Feb 2022, Feb 2015" },
+        { text: "Odontogenic keratocyst — histopathology", years: "Aug 2024, Feb 2023, Aug 2022, Feb 2019, Aug 2017, Feb 2015" },
+        { text: "Bite marks", years: "Aug 2024, Jul 2023, Aug 2016, Aug 2019, Aug 2010" },
+        { text: "Epithelial dysplasia", years: "Aug 2024, Feb 2020" },
+        { text: "Trigeminal neuralgia", years: "Jul 2023, Aug 2016, Feb 2016, Aug 2008, Aug 2007" },
+        { text: "Adenomatoid odontogenic tumor (AOT)", years: "Feb 2025, Mar 2021, Feb 2013, Feb 2014" },
+        { text: "Necrotizing sialometaplasia", years: "Jul 2023, Feb 2023, Feb 2013" },
+        { text: "Stevens-Johnson syndrome / Erythema multiforme", years: "Feb 2025, Nov 2020, Feb 2019" },
+        { text: "Xerostomia", years: "Feb 2024, Sep 2021, Nov 2020, Feb 2020" },
+        { text: "Histopathology of lichen planus", years: "Sep 2021, Feb 2016, Aug 2015, Aug 2014, Aug 2013" },
+        { text: "Warthin's tumor", years: "Sep 2021, Nov 2020, Aug 2010" },
+        { text: "Ghost teeth", years: "Aug 2024, Sep 2021" },
+        { text: "Dens invaginatus", years: "Jul 2023, Feb 2023, Feb 2020 (old)" },
+        { text: "Oral manifestations of HIV/AIDS", years: "Aug 2024, Sep 2021, Feb 2024, Mar 2021, Aug 2007" },
+        { text: "Fibrous dysplasia — histopathology", years: "Feb 2025, Feb 2016, Mar 2021" },
+        { text: "Garré's osteomyelitis", years: "Sep 2021, Feb 2019, Aug 2018, Aug 2016" },
+        { text: "Ameloblastoma — histopathology variants", years: "Feb 2017, Aug 2018" },
+        { text: "Sickle cell anemia", years: "Feb 2025" },
+        { text: "Hutchinson's triad", years: "Feb 2025" },
+        { text: "Lip prints", years: "Feb 2025" },
+        { text: "Pleomorphic adenoma (short note)", years: "Feb 2025, Aug 2013" },
+        { text: "Pernicious anemia", years: "Feb 2023, Aug 2015, Feb 2009" },
+        { text: "Cleidocranial dysplasia", years: "Feb 2023" },
+        { text: "Pyogenic granuloma", years: "Jul 2022" },
+        { text: "Osteoradionecrosis", years: "Jul 2022, Feb 2022, Aug 2019" },
+        { text: "Gustafson's index — age estimation", years: "Feb 2022, Nov 2020" },
+        { text: "Carcinoma-in-situ", years: "Feb 2022" },
+        { text: "Burkitt's lymphoma", years: "Feb 2024, Aug 2007" },
+        { text: "Odontoma", years: "Feb 2020" },
+        { text: "Regional odontodysplasia", years: "Jul 2023, Feb 2012" },
+        { text: "Leong's premolar", years: "Feb 2015" },
+        { text: "Pulp polyp", years: "Aug 2024, Aug 2014, Feb 2011" },
+        { text: "Biopsy", years: "Mar 2021, Aug 2017, Aug 2008" },
+        { text: "Osteosarcoma", years: "Aug 2017" },
+        { text: "Types of biopsy", years: "Aug 2017" },
+        { text: "Sialolithiasis", years: "Aug 2017, Feb 2016" },
+        { text: "Aneurysmal bone cyst", years: "Feb 2014" },
+        { text: "Ludwig's angina", years: "Aug 2012" },
+        { text: "Squamous papilloma", years: "Feb 2012" },
+        { text: "Heck's disease", years: "Feb 2012" },
+        { text: "NOMA / Cancrum oris", years: "Feb 2011" },
+        { text: "Melanoma (short note)", years: "Aug 2010, Aug 2008" },
+        { text: "Denticles", years: "Aug 2009" },
+        { text: "Dentigerous cyst (short note)", years: "Aug 2012, Sep 2021" },
+        { text: "Dentinogenesis imperfecta", years: "Aug 2013, Feb 2008" },
+        { text: "Haemophilia", years: "Jul 2022" },
+        { text: "Erythema multiforme", years: "Nov 2020" },
+        { text: "Acute pseudomembranous candidiasis", years: "Nov 2020" },
+        { text: "Geographic tongue", years: "Nov 2020, Aug 2016" },
+        { text: "Langerhans cell histiocytosis", years: "Feb 2024" },
+      ]}
+    ]
+  },
+  1: {
+    name: "General Surgery",
+    sections: [
+      { heading: "Essay Questions", items: [
+        { text: "Shock — Hypovolemic shock", years: "Feb 2025, Aug 2024, Feb 2023, Aug 2019, Feb 2008" },
+        { text: "Shock — Neurogenic shock", years: "Mar 2021" },
+        { text: "Shock — Septic shock", years: "Aug 2016, Aug 2011" },
+        { text: "Salivary gland tumors / Pleomorphic adenoma", years: "Aug 2024, Feb 2024, Aug 2018, Mar 2021, Feb 2020, Feb 2011, Aug 2008, Feb 2010" },
+        { text: "Carcinoma lip", years: "Feb 2025, Feb 2020" },
+        { text: "Carcinoma tongue", years: "Feb 2022, Nov 2020, Aug 2010, Aug 2009" },
+        { text: "Carcinoma cheek", years: "Aug 2013" },
+        { text: "Basal cell carcinoma (rodent ulcer)", years: "Jul 2023" },
+        { text: "Malignant melanoma", years: "Aug 2014" },
+        { text: "Solitary thyroid nodule (SNT)", years: "Jul 2023, Sep 2021" },
+        { text: "Multi-nodular goitre", years: "Feb 2023, Aug 2019" },
+        { text: "Thyrotoxicosis / Hyperthyroidism", years: "Nov 2020, Aug 2017, Aug 2011" },
+        { text: "Thyromegaly", years: "Aug 2015, Feb 2016" },
+        { text: "Swellings of jaw", years: "Jul 2022, Feb 2022" },
+        { text: "Jaw swellings — adult with DD and management", years: "Feb 2017" },
+        { text: "Cervical lymphadenopathy — tuberculous", years: "Feb 2024, Feb 2014, Aug 2008" },
+        { text: "Cervical adenitis / chronic cervical adenopathy", years: "Feb 2017" },
+        { text: "Cervical lymphadenopathy — causes and TB stages", years: "Aug 2010" },
+        { text: "Wound healing — stages and factors", years: "Jul 2022, Feb 2020" },
+        { text: "Burns — classification and management", years: "Feb 2013, Feb 2011" },
+        { text: "Gas gangrene — aetiology, pathogenesis, management", years: "Aug 2014, Aug 2012" },
+        { text: "Tetanus — clinical features, diagnosis, management", years: "Aug 2017, Aug 2009, Feb 2009" },
+        { text: "Ulcer of tongue — differential diagnosis", years: "Aug 2013, Aug 2010" },
+        { text: "Varicose / venous ulcer", years: "Feb 2012" },
+        { text: "Bone tumours / Giant cell tumour", years: "Feb 2012" },
+        { text: "Facial nerve — origin, distribution and injury", years: "Aug 2012" },
+        { text: "Actinomycosis", years: "Feb 2014" },
+        { text: "Tracheostomy — indications, steps, complications", years: "Aug 2010 (Old)" },
+        { text: "Blood transfusion — indications and complications", years: "Feb 2010 (Old)" },
+        { text: "Hyperparathyroidism — primary", years: "Aug 2010 (Old)" },
+        { text: "Infected lacerated wound of cheek", years: "Sep 2021" },
+        { text: "Sub-arachnoid haemorrhage", years: "Aug 2018" },
+        { text: "Thromboangiitis Obliterans", years: "Aug 2016" },
+        { text: "Haemophilia and haemorrhagic shock in dental patient", years: "Feb 2016" },
+        { text: "Complications of infected tooth", years: "Aug 2015" },
+        { text: "Supracondylar fracture of humerus", years: "Feb 2013" },
+        { text: "Papillary carcinoma of thyroid and thyroidectomy", years: "Feb 2010 (Old)" },
+      ]},
+      { heading: "Short Notes — High Yield", items: [
+        { text: "Thyroglossal cyst", years: "Feb 2025, Feb 2024, Jul 2022, Feb 2022, Feb 2011, Feb 2019 (old)" },
+        { text: "Cold abscess / Collar stud abscess", years: "Feb 2025, Aug 2024, Jul 2022, Feb 2022, Aug 2019, Aug 2011, Feb 2020" },
+        { text: "Cystic hygroma", years: "Aug 2024, Jul 2023, Feb 2022" },
+        { text: "Ludwig's angina", years: "Feb 2025, Aug 2024, Feb 2022, Aug 2008" },
+        { text: "Osteomyelitis of mandible", years: "Feb 2025" },
+        { text: "Care of tracheostomy patient", years: "Feb 2025, Jul 2023" },
+        { text: "Leukoplakia (surgery context)", years: "Feb 2025, Feb 2014, Aug 2013" },
+        { text: "Parapharyngeal abscess", years: "Feb 2025" },
+        { text: "Stages of wound healing / Phases of wound healing", years: "Aug 2024, Feb 2023" },
+        { text: "Trophic ulcer", years: "Aug 2024" },
+        { text: "Ranula", years: "Jul 2022, Feb 2022, Aug 2011" },
+        { text: "Branchial cyst", years: "Jul 2022, Feb 2014" },
+        { text: "Warthin's tumour", years: "Jul 2022, Feb 2022, Aug 2017, Feb 2010, Aug 2014" },
+        { text: "Biopsy / Types of biopsy", years: "Jul 2022, Sep 2021, Jul 2023, Feb 2017, Aug 2008" },
+        { text: "Tetanus (short note)", years: "Jul 2022, Feb 2010" },
+        { text: "Cleft lip", years: "Feb 2023, Nov 2020, Aug 2018, Aug 2017, Feb 2011, Aug 2009" },
+        { text: "Complications of blood transfusion", years: "Feb 2023, Aug 2007" },
+        { text: "Carbuncle", years: "Feb 2023, Aug 2007, Feb 2008" },
+        { text: "Skin graft", years: "Feb 2023" },
+        { text: "Methods of sterilisation", years: "Feb 2023, Nov 2020, Feb 2020" },
+        { text: "Giant cell epulis", years: "Mar 2021, Jul 2023" },
+        { text: "FNAC", years: "Sep 2021, Aug 2019, Nov 2020, Aug 2016, Aug 2011" },
+        { text: "Cancrum oris", years: "Jul 2023, Mar 2021, Aug 2010, Aug 2009" },
+        { text: "Indications for tracheostomy", years: "Feb 2022, Nov 2020, Feb 2020" },
+        { text: "Dermoid cyst", years: "Sep 2021, Aug 2016, Aug 2017" },
+        { text: "Suture materials", years: "Sep 2021" },
+        { text: "Diabetic ulcer", years: "Mar 2021" },
+        { text: "Trigeminal neuralgia (surgery)", years: "Aug 2018, Aug 2013, Aug 2012, Feb 2008" },
+        { text: "Epulis / Giant cell epulis", years: "Jul 2023, Mar 2021, Aug 2016, Feb 2019, Feb 2008" },
+        { text: "Use of lasers in surgery", years: "Nov 2020, Aug 2019" },
+        { text: "Rodent ulcer (short note)", years: "Nov 2020, Feb 2013, Aug 2009" },
+        { text: "Hashimoto's thyroiditis", years: "Feb 2020, Aug 2008" },
+        { text: "Lipoma", years: "Feb 2020, Feb 2016" },
+        { text: "Full thickness skin graft", years: "Aug 2018" },
+        { text: "Thiersch graft", years: "Aug 2017" },
+        { text: "Blood substitutes", years: "Aug 2017" },
+        { text: "Lefort classification", years: "Feb 2016" },
+        { text: "Keloid", years: "Aug 2014" },
+        { text: "DIC disorder", years: "Feb 2014" },
+        { text: "Rh factor", years: "Feb 2014" },
+        { text: "Frey's syndrome", years: "Aug 2009, Feb 2009" },
+        { text: "Extradural haematoma / Lucid interval", years: "Aug 2008, Aug 2011" },
+        { text: "Anaphylactic shock", years: "Aug 2015, Aug 2010, Aug 2009" },
+        { text: "Haemangioma", years: "Aug 2014, Aug 2016" },
+        { text: "Peripheral nerve injury", years: "Aug 2014" },
+        { text: "Cervical rib", years: "Aug 2014" },
+        { text: "Carotid body tumour", years: "Feb 2012" },
+        { text: "Ameloblastoma (surgery)", years: "Aug 2007, Feb 2008" },
+        { text: "Glasgow coma scale", years: "Feb 2011, Aug 2010, Feb 2010" },
+      ]}
+    ]
+  },
+  2: {
+    name: "General Medicine",
+    sections: [
+      { heading: "Essay Questions", items: [
+        { text: "Hypertension — aetiopathogenesis, clinical features, management", years: "Feb 2023, Jul 2022, Feb 2022, Sep 2021, Aug 2019, Aug 2015" },
+        { text: "Diabetes mellitus — Type 2", years: "Feb 2017, Aug 2016, Aug 2015, Aug 2012" },
+        { text: "Diabetic ketoacidosis (DKA)", years: "Feb 2023, Feb 2012" },
+        { text: "Pulmonary tuberculosis", years: "Feb 2025, Jul 2022, Mar 2021, Aug 2010" },
+        { text: "Acute rheumatic fever", years: "Feb 2025, Nov 2020, Aug 2017, Aug 2014, Feb 2013, Aug 2009, Feb 2008" },
+        { text: "Anaemia — classification and iron deficiency anaemia", years: "Feb 2024, Feb 2015, Aug 2012, Feb 2009" },
+        { text: "Macrocytic / megaloblastic anaemia", years: "Nov 2020" },
+        { text: "Infective endocarditis — aetiology, management and prophylaxis", years: "Mar 2021, Feb 2020, Aug 2018, Feb 2016, Feb 2010, Aug 2007" },
+        { text: "Congestive cardiac failure", years: "Aug 2024" },
+        { text: "Acute myocardial infarction", years: "Feb 2024" },
+        { text: "Bronchial asthma", years: "Aug 2013, Feb 2012" },
+        { text: "COPD — types, causes, clinical features, management", years: "Feb 2017" },
+        { text: "Pleural effusion", years: "Jul 2023, Aug 2009, Aug 2014" },
+        { text: "Pneumonia", years: "Aug 2024" },
+        { text: "Hypothyroidism", years: "Jul 2023, Feb 2008" },
+        { text: "Haemophilia A — aetiology, clinical features, management", years: "Aug 2016, Feb 2016, Aug 2013, Aug 2010, Feb 2010" },
+        { text: "Bleeding disorders — classification and management", years: "Sep 2021" },
+        { text: "Cirrhosis of liver", years: "Feb 2020, Aug 2018, Feb 2014, Feb 2010" },
+        { text: "Viral hepatitis B", years: "Feb 2015, Feb 2009" },
+        { text: "Viral hepatitis — general", years: "Aug 2017, Aug 2007" },
+        { text: "Nephrotic syndrome", years: "Feb 2014, Feb 2013" },
+        { text: "Chronic renal failure", years: "Feb 2022" },
+        { text: "Enteric fever (typhoid)", years: "Aug 2019" },
+        { text: "Epilepsy — classification, clinical features, treatment", years: "Feb 2010 (Old)" },
+      ]},
+      { heading: "Short Notes — High Yield", items: [
+        { text: "Bell's palsy / Facial palsy", years: "Feb 2025, Jul 2022, Aug 2017, Aug 2015, Aug 2013, Sep 2021, Aug 2009" },
+        { text: "Trigeminal neuralgia (medicine)", years: "Feb 2022, Feb 2017, Mar 2021, Feb 2009, Feb 2008, Aug 2007" },
+        { text: "Oral manifestations of HIV/AIDS", years: "Feb 2023, Aug 2019, Mar 2021, Feb 2020, Aug 2009, Feb 2008, Aug 2007" },
+        { text: "Oral manifestations of haematological disorders", years: "Aug 2024, Nov 2020, Aug 2018, Aug 2010, Feb 2008, Aug 2007" },
+        { text: "Gingival hyperplasia", years: "Feb 2025, Feb 2023, Aug 2018" },
+        { text: "Hypothyroidism (short note)", years: "Feb 2025, Nov 2020, Aug 2017, Feb 2014" },
+        { text: "Haemophilia (short note)", years: "Feb 2025, Feb 2015, Feb 2020, Aug 2010" },
+        { text: "Bronchial asthma (short note)", years: "Feb 2024, Feb 2022, Aug 2024" },
+        { text: "Nephrotic syndrome (short note)", years: "Feb 2024, Nov 2020, Feb 2020, Aug 2009" },
+        { text: "Septic shock (medicine)", years: "Feb 2024, Jul 2023" },
+        { text: "Gestational diabetes mellitus", years: "Feb 2024, Sep 2021, Aug 2014" },
+        { text: "Lung abscess", years: "Feb 2024, Aug 2024, Aug 2007" },
+        { text: "Dysphagia", years: "Feb 2024" },
+        { text: "Migraine", years: "Feb 2024, Nov 2020, Feb 2015, Feb 2013" },
+        { text: "Iron deficiency anaemia (short note)", years: "Jul 2023, Feb 2022, Aug 2015, Aug 2017, Feb 2023" },
+        { text: "Fallot's tetralogy", years: "Jul 2023, Feb 2017" },
+        { text: "Management of acute severe bronchial asthma", years: "Jul 2023" },
+        { text: "Laboratory diagnosis of HIV infection", years: "Jul 2023" },
+        { text: "Mitral stenosis", years: "Jul 2023, Feb 2020" },
+        { text: "Helicobacter pylori infection", years: "Jul 2023" },
+        { text: "Portal hypertension", years: "Feb 2023" },
+        { text: "Infective endocarditis — causes", years: "Feb 2023, Aug 2016, Aug 2007" },
+        { text: "Chronic myeloid leukemia", years: "Feb 2023, Feb 2017, Feb 2010" },
+        { text: "Clinical features of dengue fever", years: "Jul 2022, Aug 2019, Aug 2017" },
+        { text: "Management of hyperthyroidism", years: "Jul 2022" },
+        { text: "Causes of massive splenomegaly", years: "Jul 2022" },
+        { text: "CPR / Cardiopulmonary resuscitation", years: "Feb 2022, Feb 2017, Aug 2013, Feb 2010, Sep 2021" },
+        { text: "Syncope", years: "Feb 2022, Feb 2014" },
+        { text: "Covid-19 infection", years: "Feb 2022" },
+        { text: "Tuberculous meningitis", years: "Feb 2022, Feb 2016, Feb 2015" },
+        { text: "Cerebral malaria", years: "Feb 2022, Feb 2016, Feb 2013, Aug 2016" },
+        { text: "Acid peptic disease", years: "Feb 2022, Nov 2020, Feb 2016" },
+        { text: "ATT — anti-tuberculosis treatment", years: "Sep 2021" },
+        { text: "Hepatitis B (short note)", years: "Sep 2021, Aug 2016" },
+        { text: "Falciparum malaria / complications", years: "Sep 2021, Aug 2018, Feb 2014" },
+        { text: "Balanced diet", years: "Sep 2021, Aug 2016, Aug 2015, Aug 2013" },
+        { text: "Complications of cirrhosis", years: "Mar 2021, Feb 2017, Aug 2013" },
+        { text: "Investigations for malaria", years: "Mar 2021, Feb 2020" },
+        { text: "Cushing's syndrome", years: "Mar 2021, Aug 2017" },
+        { text: "Post-streptococcal glomerulonephritis", years: "Mar 2021, Aug 2007" },
+        { text: "Clinical features of enteric fever", years: "Nov 2020, Jul 2022, Feb 2010, Aug 2007" },
+        { text: "Bronchiectasis", years: "Nov 2020, Feb 2020, Feb 2013, Feb 2008" },
+        { text: "Clinical features of hypothyroidism", years: "Nov 2020, Aug 2017, Feb 2014" },
+        { text: "Stomatitis / Oral mucosal lesions", years: "Feb 2020" },
+        { text: "Hyperthyroidism — clinical features", years: "Feb 2020, Aug 2009" },
+        { text: "Grave's disease", years: "Aug 2019" },
+        { text: "Management of leprosy", years: "Aug 2019, Aug 2017" },
+        { text: "Clinical features of diabetes mellitus", years: "Aug 2019" },
+        { text: "Herpes zoster", years: "Aug 2018, Feb 2008" },
+        { text: "Addison's disease", years: "Aug 2018, Feb 2015" },
+        { text: "Cluster headache", years: "Aug 2018" },
+        { text: "Vitamin C deficiency / Scurvy", years: "Aug 2018, Feb 2009, Aug 2007, Feb 2008" },
+        { text: "Investigations for infective endocarditis", years: "Jul 2022, Aug 2016" },
+        { text: "Types and causes of leukemia", years: "Aug 2017" },
+        { text: "Acromegaly", years: "Aug 2016, Feb 2013, Aug 2007" },
+        { text: "Vitamin D deficiency", years: "Aug 2014, Aug 2010, Feb 2015" },
+        { text: "ARDS", years: "Aug 2014" },
+        { text: "Tropical splenomegaly syndrome", years: "Aug 2014" },
+        { text: "Kwashiorkor", years: "Feb 2014" },
+        { text: "Etiology and management of hypothyroidism", years: "Feb 2014" },
+        { text: "Atrial septal defect", years: "Feb 2014" },
+        { text: "Myxedema", years: "Feb 2013" },
+        { text: "Meningitis — diagnosis and treatment", years: "Feb 2013, Feb 2009" },
+        { text: "Obstructive jaundice", years: "Feb 2013" },
+        { text: "Acromegaly (medicine)", years: "Feb 2013, Aug 2016, Aug 2007" },
+        { text: "Vitamin A deficiency", years: "Aug 2012" },
+        { text: "Bronchogenic carcinoma", years: "Aug 2012" },
+        { text: "Generalized tonic clonic seizures", years: "Aug 2012" },
+        { text: "Splenomegaly / Hepatosplenomegaly", years: "Aug 2012, Feb 2009" },
+        { text: "Tension pneumothorax", years: "Aug 2012" },
+        { text: "Pernicious anaemia", years: "Feb 2009" },
+        { text: "Amoebiasis", years: "Feb 2009, Aug 2014" },
+        { text: "Anaphylaxis", years: "Aug 2009, Feb 2009, Aug 2010, Aug 2007" },
+        { text: "Enteric fever (short note)", years: "Feb 2009, Feb 2010, Aug 2007" },
+        { text: "Left ventricular failure", years: "Feb 2008, Feb 2010" },
+        { text: "Hypoglycemia", years: "Feb 2008" },
+        { text: "Classification and causes of jaundice", years: "Feb 2008, Aug 2007" },
+        { text: "Diptheria", years: "Aug 2010" },
+        { text: "NSAIDs", years: "Aug 2010" },
+        { text: "Acute glomerulonephritis", years: "Aug 2010, Aug 2007" },
+        { text: "DOTS", years: "Aug 2013" },
+        { text: "Liver function test", years: "Feb 2012" },
+        { text: "Bone marrow transplant", years: "Feb 2012" },
+        { text: "Heat stroke", years: "Feb 2012" },
+        { text: "Status epilepticus treatment", years: "Feb 2012, Aug 2009" },
+        { text: "Clubbing", years: "Feb 2009" },
+        { text: "Pellagra / Avitaminosis", years: "Feb 2025, Feb 2024, Feb 2015" },
+        { text: "Myasthenia gravis", years: "Feb 2025 (old)" },
+        { text: "Addison's disease (short note)", years: "Aug 2024, Feb 2015" },
+        { text: "Lung abscess (short note)", years: "Aug 2024, Aug 2007" },
+      ]}
+    ]
+  }
+};
+
+let activeTab = 0;
+let progress = {};
+
+function getKey(tab, section, index) {
+  return `bds_${tab}_${section}_${index}`;
+}
+
+function loadProgress() {
+  try {
+    const saved = localStorage.getItem('bds_progress');
+    if (saved) progress = JSON.parse(saved);
+  } catch(e) { progress = {}; }
+}
+
+function saveProgress() {
+  try { localStorage.setItem('bds_progress', JSON.stringify(progress)); } catch(e) {}
+}
+
+function buildPanels() {
+  Object.keys(DATA).forEach(tabIdx => {
+    const panel = document.getElementById(`panel-${tabIdx}`);
+    const tabData = DATA[tabIdx];
+    panel.innerHTML = '';
+    tabData.sections.forEach((section, sIdx) => {
+      const heading = document.createElement('div');
+      heading.className = 'section-heading';
+      heading.textContent = section.heading;
+      panel.appendChild(heading);
+
+      section.items.forEach((item, iIdx) => {
+        const key = getKey(tabIdx, sIdx, iIdx);
+        const revisions = progress[key] || 0;
+
+        const div = document.createElement('div');
+        div.className = 'item' + (revisions > 0 ? ' done' : '');
+        div.onclick = () => handleTap(tabIdx, sIdx, iIdx, div);
+
+        const cb = document.createElement('div');
+        cb.className = 'checkbox';
+        cb.textContent = revisions > 0 ? '✓' : '';
+
+        const content = document.createElement('div');
+        content.className = 'item-content';
+
+        const text = document.createElement('div');
+        text.className = 'item-text';
+        text.textContent = item.text;
+
+        const years = document.createElement('div');
+        years.className = 'item-years';
+        years.textContent = item.years;
+
+        const dots = document.createElement('div');
+        dots.className = 'rev-count';
+        for (let d = 0; d < 3; d++) {
+          const dot = document.createElement('div');
+          dot.className = 'rev-dot' + (d < revisions ? ' filled' : '');
+          dots.appendChild(dot);
+        }
+
+        content.appendChild(text);
+        content.appendChild(years);
+        content.appendChild(dots);
+        div.appendChild(cb);
+        div.appendChild(content);
+        panel.appendChild(div);
+      });
+    });
+  });
+  updateStats();
+}
+
+function handleTap(tabIdx, sIdx, iIdx, div) {
+  const key = getKey(tabIdx, sIdx, iIdx);
+  let rev = progress[key] || 0;
+  rev = rev >= 3 ? 0 : rev + 1;
+  progress[key] = rev;
+  saveProgress();
+
+  // Update checkbox
+  const cb = div.querySelector('.checkbox');
+  cb.textContent = rev > 0 ? '✓' : '';
+  div.className = 'item' + (rev > 0 ? ' done' : '');
+
+  // Update dots
+  const dots = div.querySelectorAll('.rev-dot');
+  dots.forEach((d, i) => {
+    d.className = 'rev-dot' + (i < rev ? ' filled' : '');
+  });
+
+  updateStats();
+}
+
+function updateStats() {
+  const tabData = DATA[activeTab];
+  let total = 0, done1 = 0, done2 = 0, done3 = 0;
+
+  tabData.sections.forEach((section, sIdx) => {
+    section.items.forEach((item, iIdx) => {
+      const key = getKey(activeTab, sIdx, iIdx);
+      const rev = progress[key] || 0;
+      total++;
+      if (rev >= 1) done1++;
+      if (rev >= 2) done2++;
+      if (rev >= 3) done3++;
+    });
+  });
+
+  document.getElementById('stat1').textContent = done1;
+  document.getElementById('stat2').textContent = done2;
+  document.getElementById('stat3').textContent = done3;
+  document.getElementById('progressBar').style.width = total ? (done1 / total * 100) + '%' : '0%';
+  document.getElementById('progressText').textContent = `${done1} / ${total} topics revised at least once`;
+}
+
+function switchTab(idx) {
+  activeTab = idx;
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  document.querySelectorAll('.section-panel').forEach((p, i) => p.classList.toggle('active', i === idx));
+  updateStats();
+}
+
+function resetAll() {
+  if (confirm('Reset ALL revision progress?')) {
+    progress = {};
+    saveProgress();
+    buildPanels();
+  }
+}
+
+loadProgress();
+buildPanels();
+</script>
+</body>
+</html>
